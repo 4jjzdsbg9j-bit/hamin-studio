@@ -35,7 +35,14 @@
   - 이 파일에는 가짜 키를 진짜처럼 적지 말고, 사용할 때 콘솔 값을 붙여넣으세요.
 */
 
-window.FIREBASE_CONFIG = null;
+window.FIREBASE_CONFIG = {
+  apiKey: "AIzaSyAQdpaEkHChIM26gq6PNRddx7NSJpXB8C4",
+  authDomain: "hamin-studio.firebaseapp.com",
+  projectId: "hamin-studio",
+  storageBucket: "hamin-studio.firebasestorage.app",
+  messagingSenderId: "459245080690",
+  appId: "1:459245080690:web:beede08714752df15cb2eb"
+};
 
 // 선택: 컬렉션 이름을 바꾸고 싶을 때만 수정하세요. (기본값 그대로면 지우지 않아도 됩니다.)
 window.STUDIO_COLLECTIONS = {
