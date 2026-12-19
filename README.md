@@ -1,6 +1,6 @@
 # 하민 스튜디오 🏠
 
-6개 부서(대표실 · 리서치팀 · 개발팀 · 블로그팀 · 생활·살림 · 핫딜헌터) AI 팀을 3D 미니어처 오피스로 볼 수 있는 온라인 사무실입니다.
+6개 부서(대표실 · 리서치팀 · 개발팀 · 블로그팀 · 생활·살림 · 핫딜헌터)와 이미지 생성 팀원 **✍🏻 툰**(ChatGPT)이 3D 미니어처 오피스로 보이는 온라인 사무실입니다. 툰은 블로그팀 방에 함께 앉는 보조 핀으로 표시됩니다.
 
 - **배포 주소**: https://4jjzdsbg9j-bit.github.io/hamin-studio/
 - **구성**: `index.html` (스튜디오 · 보드 · 출근·보고 3개 탭 + 이메일/비밀번호 로그인 게이트), `studio.png` (3D 미니어처 오피스), `firebase-config.js` (Firebase 설정 템플릿), `.nojekyll`
@@ -76,7 +76,7 @@
 
 | 필드 | 타입 | 설명 |
 |---|---|---|
-| `id` | string | 문서 ID와 동일 (`pm`, `research`, `dev`, `writer`, `life`, `deal` 등) |
+| `id` | string | 문서 ID와 동일 (`pm`, `research`, `dev`, `writer`, `toon`, `life`, `deal` 등) |
 | `name` | string | 팀원·부서 이름 (예: `"개발팀"`) |
 | `emoji` | string | 아이콘 (예: `"🛠️"`) |
 | `role` | string | 역할 한 줄 (예: `"미니앱 · 자동화 · 스크립트"`) |
@@ -96,7 +96,9 @@
 }
 ```
 
-> 미니어처 오피스 핀은 `pm`, `research`, `dev`, `writer`, `life`, `deal` 6개 id에만 위치가 맞춰져 있습니다. 새 팀원은 부서 목록에는 나오지만 방 핀은 6개까지입니다.
+> 미니어처 오피스 핀은 `pm`, `research`, `dev`, `writer`, `life`, `deal` 6개 방에 맞춰져 있고, `toon`은 `writer`(블로그팀) 방에 함께 앉는 보조 핀으로 배치됩니다. 새 팀원은 부서 목록에는 나오지만 방 핀은 이 7개 id까지입니다.
+>
+> 예전 시드(6명)가 이미 저장된 localStorage·Firestore에도 `toon` 문서가 없으면 자동으로 추가됩니다. Firestore 쓰기가 보안 규칙으로 막혀 있으면 화면에만 보조로 표시됩니다.
 
 ### `tasks` — 작업 보드
 
