@@ -4,7 +4,7 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
 <title>하민 스튜디오</title>
-<meta name="description" content="하민 스튜디오 — 6개 부서 AI 팀 + 이미지 생성 팀원 툰 미니어처 오피스 (GitHub Pages + Firebase Firestore 실시간 연동)">
+<meta name="description" content="하민 스튜디오 — 6개 부서 AI 팀 + 이미지 생성 툰 · 인스타·밈 뮤즈 미니어처 오피스 (GitHub Pages + Firebase Firestore 실시간 연동)">
 <style>
   /*
     A look of its own — 따뜻한 3D 클레이 미니어처 스튜디오 (studio.png)
@@ -268,7 +268,7 @@
     background: #F5C518;
     color: #27221C;
   }
-  /* 같은 방에 함께 앉는 보조 핀 (예: 블로그팀 방의 툰) */
+  /* 같은 방에 함께 앉는 보조 핀 (예: 블로그팀 방의 툰·뮤즈) */
   .room-pin.aux {
     font-size: 10.5px;
     padding: 4px 9px;
@@ -931,7 +931,7 @@
       <div class="brand-mark">ㄷ</div>
       <div style="min-width:0">
         <h1>하민 스튜디오</h1>
-        <p id="sub-summary">대표 딸깍 · 전문팀 6명 · 6개 부서 + 이미지 생성 툰</p>
+        <p id="sub-summary">대표 딸깍 · 전문팀 7명 · 6개 부서 + 툰·뮤즈</p>
         <button type="button" class="sync-badge local" id="sync-badge" title="Firebase 연결 안내 보기">
           <span class="sync-dot"></span><span id="sync-label">로컬 모드 · Firebase 연결 대기</span>
         </button>
@@ -1220,6 +1220,7 @@
 
   // 모두가 볼 수 있는 공개 저장소용 일반 예시 데이터 (개인정보 없음)
   const SEED_LOGS = [
+    { id: "l7", agentId: "muse", kind: "in", time: "12/19 19:56", body: "출근 완료! 인스타 릴스·밈·핫한 콘텐츠 분석과 툰 제작 보조를 맡을게요.", ts: 700 },
     { id: "l6", agentId: "toon", kind: "in", time: "12/19 19:50", body: "출근 완료! 이미지 생성 · 일러스트/캐릭터 시안 작업을 맡을게요.", ts: 600 },
     { id: "l1", agentId: "dev", kind: "done", time: "12/19 18:36", body: "하민 스튜디오(6개 부서 3D 미니어처 오피스) GitHub Pages 버전 기본 뼈대를 만들었어요.", ts: 500 },
     { id: "l2", agentId: "writer", kind: "wip", time: "12/19 18:35", body: "블로그·리뷰 초안 작성 흐름을 점검하고 있어요. (구어체 유지 · 자연스러운 톤)", ts: 400 },
@@ -1245,22 +1246,24 @@
   };
 
   // 핀 위치는 studio.png 미니어처 오피스(6개 방) 좌표에 맞춰져 있어요.
-  // 블로그팀 방(촬영 스튜디오가 있는 방)에는 보조 핀 `toon`이 같은 방에 나란히 앉아요.
+  // 블로그팀 방(촬영 스튜디오가 있는 방) 아래쪽에 보조 핀 `toon`·`muse`가 세로로 나란히 앉아요.
+  // (모바일 스테이지 296px·342px 폭에서 muse가 다른 핀과 겹치지 않는 좌표)
   const ROOM_PINS = {
     research: { x: 25, y: 24, label: "리서치팀" },
     pm:       { x: 50, y: 20, label: "대표실" },
     dev:      { x: 75, y: 24, label: "개발팀" },
     writer:   { x: 25, y: 55, label: "블로그팀" },
     toon:     { x: 25, y: 68, label: "툰", aux: true },
+    muse:     { x: 25, y: 82, label: "뮤즈", aux: true },
     life:     { x: 50, y: 60, label: "생활·살림" },
     deal:     { x: 75, y: 55, label: "핫딜헌터" }
   };
 
   // 새로 합류한 팀원은 기존 저장소(localStorage·Firestore)에 시드가 이미 있어도
   // 문서가 없으면 자동으로 추가해요. (SEED_AGENTS·SEED_LOGS에 같은 id가 있어야 합니다.)
-  const BACKFILL_SEED_AGENTS = ["toon"];
-  const BACKFILL_SEED_LOGS = ["l6"];
-  const LOCAL_BACKFILL_KEY = "ai_team:migration:toon";
+  const BACKFILL_SEED_AGENTS = ["toon", "muse"];
+  const BACKFILL_SEED_LOGS = ["l6", "l7"];
+  const LOCAL_BACKFILL_KEY = "ai_team:migration:muse";
 
   const SEED_AGENTS = [
     { id: "pm", name: "딸깍", emoji: "ㄷ", role: "대표실 · 총괄 PM · 배정", color: "amber", order: 0, desc: "업무를 부서별로 쪼개 병렬로 돌리고, 결제·외부 연락 전엔 꼭 대표님께 확인받아요." },
@@ -1269,7 +1272,8 @@
     { id: "writer", name: "블로그팀", emoji: "✍️", role: "블로그 · 리뷰 · 구어체", color: "violet", order: 3, desc: "구술하신 경험을 AI 티 안 나는 자연스러운 구어체와 유쾌한 톤으로 다듬어요." },
     { id: "life", name: "생활·살림", emoji: "🧺", role: "생활 · 일정 · 구매 · 배송", color: "pink", order: 4, desc: "생활 일정, 배송 추적, 구매 목록, 장보기를 놓치지 않고 챙겨요." },
     { id: "deal", name: "핫딜헌터", emoji: "🏷️", role: "생필품 · 식재료 단가표 & 핫딜", color: "amber", order: 5, desc: "생필품·식재료 단가표를 관리하고 정기적으로 핫딜을 훑어 최저가 타이밍을 알려 줘요." },
-    { id: "toon", name: "툰", emoji: "✍🏻", role: "이미지 생성 · ChatGPT", color: "violet", order: 6, desc: "ChatGPT로 블로그 썸네일·일러스트·캐릭터 시안 같은 이미지 초안을 만들어요. (블로그팀 방에 함께 앉아요)" }
+    { id: "toon", name: "툰", emoji: "✍🏻", role: "이미지 생성 · ChatGPT", color: "violet", order: 6, desc: "ChatGPT로 블로그 썸네일·일러스트·캐릭터 시안 같은 이미지 초안을 만들어요. (블로그팀 방에 함께 앉아요)" },
+    { id: "muse", name: "뮤즈", emoji: "✨", role: "인스타·밈 분석 · 툰 보조", color: "pink", order: 7, desc: "인스타 릴스·이미지·밈·핫한 콘텐츠를 분석하고, 툰 기획·제작을 보조해요." }
   ];
 
   const SEED_TASKS = [
