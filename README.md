@@ -3,17 +3,30 @@
 6개 부서(대표실 · 리서치팀 · 개발팀 · 블로그팀 · 생활·살림 · 핫딜헌터) AI 팀을 3D 미니어처 오피스로 볼 수 있는 온라인 사무실입니다.
 
 - **배포 주소**: https://4jjzdsbg9j-bit.github.io/hamin-studio/
-- **구성**: `index.html` (스튜디오 · 보드 · 출근·보고 3개 탭), `studio.png` (3D 미니어처 오피스), `firebase-config.js` (Firebase 설정 템플릿), `.nojekyll`
+- **구성**: `index.html` (스튜디오 · 보드 · 출근·보고 3개 탭 + 이메일/비밀번호 로그인 게이트), `studio.png` (3D 미니어처 오피스), `firebase-config.js` (Firebase 설정 템플릿), `.nojekyll`
 
 ## 두 가지 동작 모드
 
 | 모드 | 조건 | 저장 위치 | 상태 배지 |
 |---|---|---|---|
 | 로컬 모드 | `window.FIREBASE_CONFIG = null` (기본값) | 내 브라우저 `localStorage` | `로컬 모드 · Firebase 연결 대기` |
-| 실시간 모드 | `firebase-config.js`에 Firebase 웹 설정을 넣었을 때 | Cloud Firestore | `실시간 동기화 중` |
+| 로그인 전 | `firebase-config.js`에 설정이 있을 때, 로그인 전 | — (조회/쓰기 안 함) | `로그인 대기` |
+| 실시간 모드 | 이메일/비밀번호 로그인 후 서버 스냅샷 수신 | Cloud Firestore | `실시간 동기화 중` |
 
-실시간 모드에서는 `onSnapshot`으로 Firestore를 구독하므로, 다른 기기·다른 브라우저·외부 AI(뮤즈 등)가 쓴 내용이 새로고침 없이 바로 반영됩니다.
-Firebase 초기화나 읽기에 실패하면 자동으로 로컬 모드로 돌아가고 배지가 `Firebase 오류 · 로컬 모드`로 바뀝니다.
+`firebase-config.js`에 Firebase 웹 설정이 들어 있으면 **하민 스튜디오 로그인** 카드가 먼저 뜨고, 이메일·비밀번호로 로그인하기 전에는 Firestore를 전혀 읽거나 쓰지 않습니다. 로그인 상태는 로그아웃하기 전까지 그 기기에 유지되고, 헤더의 작은 **로그아웃** 버튼으로 나갈 수 있습니다.
+
+실시간 모드에서는 로그인 성공(`auth.onAuthStateChanged`) 후 `onSnapshot`으로 Firestore를 구독하므로, 다른 기기·다른 브라우저·외부 AI(뮤즈 등)가 쓴 내용이 새로고침 없이 바로 반영됩니다.
+
+배지 규칙:
+- **캐시 스냅샷(`snap.metadata.fromCache === true`)만으로는 초록 `실시간 동기화 중` 배지를 켜지 않습니다.** 실제 서버 스냅샷(`!fromCache`)이 도착했을 때만 초록 배지가 됩니다.
+- `permission-denied`(보안 규칙 거부 등)이거나 로그인 후 10초 안에 서버 스냅샷이 오지 않으면 `권한/DB 연결 확인 필요`(앰버/레드) 배지와 함께 **로컬 임시 모드**(localStorage)로 떨어지고, 안내 모달에 원인이 표시됩니다. 늦게라도 서버 스냅샷이 도착하면 자동으로 실시간 모드로 복구됩니다.
+- Firebase SDK 로딩 자체가 실패하면 `Firebase 연결 실패 · 로컬 모드`로 동작합니다.
+
+### 로그인 계정 준비 (Firebase 콘솔)
+
+1. **빌드 → Authentication → 시작하기 → Sign-in method**에서 **이메일/비밀번호**를 사용 설정합니다.
+2. **Authentication → Users → 사용자 추가**에서 로그인할 이메일과 비밀번호를 만듭니다. (가입 화면은 없고, 콘솔에서 만든 계정으로만 로그인합니다.)
+3. Firestore **보안 규칙**을 아래 예시 D처럼 로그인한 계정만 허용하도록 설정합니다.
 
 ---
 
@@ -163,8 +176,8 @@ Firebase 초기화나 읽기에 실패하면 자동으로 로컬 모드로 돌�
 
 ## 4. 보안 규칙 주의사항 (꼭 읽어 주세요)
 
-Firestore는 기본이 **모두 차단**이라, 규칙을 설정하지 않으면 앱이 `Firebase 오류 · 로컬 모드`로 떨어집니다.
-이 저장소는 **공개 저장소**이고 별도 로그인 없이 동작하는 정적 페이지이므로, 규칙 선택은 곧 “누가 이 데이터를 읽고 고칠 수 있는가”입니다.
+Firestore는 기본이 **모두 차단**이라, 규칙을 설정하지 않으면 앱이 `권한/DB 연결 확인 필요` 배지와 함께 로컬 임시 모드로 떨어집니다.
+이 저장소는 **공개 저장소**이고 정적 페이지라서, 규칙 선택은 곧 “누가 이 데이터를 읽고 고칠 수 있는가”입니다. 로그인 게이트가 있으니 **예시 D(로그인한 계정만 허용)** 를 권장합니다.
 
 ### 예시 A — 체험용: 공개 읽기/쓰기 (위험 고지)
 
@@ -200,7 +213,7 @@ service cloud.firestore {
 - 누구나 스튜디오를 볼 수 있고, 데이터 변경은 Firebase 콘솔이나 서비스 계정(Admin SDK)을 가진 쪽만 합니다.
 - 웹 스튜디오의 “추가/수정/삭제” 버튼은 `저장 실패 · Firestore 보안 규칙을 확인해 주세요` 토스트와 함께 막힙니다. (화면 보기 + 외부 AI가 Admin SDK로 쓰는 구조에 적합)
 
-### 예시 C — 익명 로그인한 사용자만 쓰기 (권장, 추가 설정 필요)
+### 예시 C — 익명 로그인한 사용자만 쓰기 (추가 설정 필요)
 
 ```text
 rules_version = '2';
@@ -214,8 +227,25 @@ service cloud.firestore {
 }
 ```
 
-- Firebase 콘솔 **빌드 → Authentication → Sign-in method → Anonymous(익명)** 사용을 켜고, 앱 코드에 Firebase Auth 익명 로그인을 한 줄 추가해야 합니다. (현재 `index.html`에는 익명 로그인 코드가 들어 있지 않습니다.)
-- 이 규칙만 켜면 `index.html`의 쓰기가 403이 나므로, 익명 로그인을 붙인 뒤 사용하세요.
+- Firebase 콘솔 **빌드 → Authentication → Sign-in method → Anonymous(익명)** 사용을 켜야 합니다. (현재 `index.html`은 익명 로그인이 아니라 이메일/비밀번호 로그인을 사용합니다. 아래 예시 D를 쓰세요.)
+
+### 예시 D — 이메일/비밀번호로 로그인한 계정만 읽기·쓰기 (권장)
+
+```text
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    match /{document=**} {
+      allow read, write: if request.auth != null;
+    }
+  }
+}
+```
+
+- `index.html`의 로그인 게이트를 통과한 계정만 Firestore를 읽고 쓸 수 있습니다. 로그인 전에는 아예 조회를 시작하지 않고, 로그인하지 않은 외부 요청은 `permission-denied`로 막힙니다.
+- 더 좁히려면 `request.auth.token.email == "본인 이메일"` 같은 조건을 추가하면 그 계정 하나만 허용할 수 있습니다.
+- 앱 밖의 외부 AI(뮤즈 등)가 써야 한다면 Firebase Admin SDK(서비스 계정)를 사용하면 규칙과 무관하게 쓸 수 있습니다. 그래도 앱 화면은 실시간으로 반영됩니다.
+- 로그인 후 `권한/DB 연결 확인 필요` 배지가 뜨면 이 규칙이 로그인 계정을 허용하는지, Firestore Database가 실제로 만들어졌는지 확인하세요.
 
 ### 무료(Spark) 한도
 

@@ -788,10 +788,85 @@
   .sync-badge.connecting .sync-dot { background: #3B82F6; }
   .sync-badge.firebase { background: #D1FAE5; border-color: transparent; color: #047857; }
   .sync-badge.firebase .sync-dot { background: #10B981; }
+  .sync-badge.login { background: var(--surface-2); }
+  .sync-badge.login .sync-dot { background: #F59E0B; }
+  .sync-badge.warn { background: #FEF3C7; border-color: transparent; color: #92400E; }
+  .sync-badge.warn .sync-dot { background: #D97706; }
   .sync-badge.error { background: var(--danger-soft); border-color: transparent; color: var(--danger); }
   .sync-badge.error .sync-dot { background: var(--danger); }
   @media (prefers-color-scheme: dark) {
     .sync-badge.firebase { background: rgba(16,185,129,0.22); color: #6EE7B7; }
+    .sync-badge.warn { background: rgba(245,158,11,0.22); color: #FCD34D; }
+  }
+
+  /* Header actions (view tabs + logout) */
+  .top-actions {
+    display: flex;
+    flex-direction: column;
+    align-items: flex-end;
+    gap: 6px;
+    flex-shrink: 0;
+  }
+  .logout-btn {
+    min-height: 30px;
+    padding: 0 11px;
+    font-size: 11px;
+    border-radius: 999px;
+  }
+
+  /* Login gate (Firebase mode: before sign-in only the login card shows) */
+  body.auth-locked .wrap,
+  body.auth-locked .dock,
+  body.auth-locked .backdrop { display: none !important; }
+  .login-gate {
+    position: fixed;
+    inset: 0;
+    z-index: 90;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: 24px 18px;
+    background: var(--bg);
+    overflow-y: auto;
+  }
+  .login-card {
+    width: 100%;
+    max-width: 360px;
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 24px;
+    padding: 28px 24px 22px;
+    box-shadow: var(--shadow-sm);
+  }
+  .login-card .brand-mark { margin: 0 auto 12px; }
+  .login-card h2 {
+    margin: 0;
+    text-align: center;
+    font-size: 20px;
+    font-weight: 800;
+    letter-spacing: -0.02em;
+  }
+  .login-sub {
+    margin: 6px 0 20px;
+    text-align: center;
+    font-size: 12.5px;
+    color: var(--text-3);
+  }
+  .login-error {
+    min-height: 18px;
+    margin: 0 0 8px;
+    font-size: 12.5px;
+    font-weight: 700;
+    color: var(--danger);
+    line-height: 1.4;
+  }
+  .login-submit { width: 100%; }
+  .login-submit:disabled { opacity: 0.6; cursor: default; }
+  .login-note {
+    margin: 14px 0 0;
+    text-align: center;
+    font-size: 11.5px;
+    color: var(--text-3);
   }
 
   /* Firebase guide modal */
@@ -848,10 +923,13 @@
         </button>
       </div>
     </div>
-    <div class="mode-pills" role="tablist">
-      <button type="button" class="active" data-view="studio">스튜디오</button>
-      <button type="button" data-view="board">보드</button>
-      <button type="button" data-view="feed">출근·보고</button>
+    <div class="top-actions">
+      <div class="mode-pills" role="tablist">
+        <button type="button" class="active" data-view="studio">스튜디오</button>
+        <button type="button" data-view="board">보드</button>
+        <button type="button" data-view="feed">출근·보고</button>
+      </div>
+      <button type="button" class="btn btn-sm logout-btn hidden" id="btn-logout" title="로그아웃">로그아웃</button>
     </div>
   </header>
 
@@ -1071,7 +1149,8 @@
         <li>Firebase 콘솔에서 <b>무료 Spark 요금제</b> 프로젝트를 만들고 <b>Firestore Database</b>를 생성합니다.</li>
         <li>프로젝트 설정 → 내 앱 → 웹 앱 추가 후 <code>firebaseConfig</code> 값을 복사합니다.</li>
         <li>저장소의 <code>firebase-config.js</code>에서 <code>window.FIREBASE_CONFIG = null;</code> 부분을 그 설정 객체로 바꿔 저장·커밋합니다.</li>
-        <li>Firestore <b>보안 규칙</b>을 README 예시대로 설정합니다. (공개 저장소에 민감한 정보는 절대 넣지 마세요!)</li>
+        <li>Firebase 콘솔 <b>빌드 → Authentication → Sign-in method</b>에서 <b>이메일/비밀번호</b>를 사용 설정하고, <b>Users</b> 탭에서 로그인할 계정을 만듭니다.</li>
+        <li>Firestore <b>보안 규칙</b>을 README 예시대로 설정합니다. (로그인한 계정만 허용 권장 · 공개 저장소에 민감한 정보는 절대 넣지 마세요!)</li>
       </ol>
       <p>설정이 끝나면 이 페이지는 자동으로 <b>실시간 동기화 중</b> 상태가 되고, 다른 브라우저나 외부 AI(뮤즈 등)가 <code>agents · tasks · logs</code> 컬렉션에 쓴 내용이 즉시 반영됩니다.</p>
       <pre class="fb-code" id="fb-template-code"></pre>
@@ -1081,6 +1160,26 @@
       <button type="button" class="btn" id="fbm-copy-json">현재 데이터 JSON 복사</button>
     </div>
   </div>
+</div>
+
+<!-- Login Gate (Firebase mode, before sign-in) -->
+<div class="login-gate hidden" id="login-gate">
+  <form class="login-card" id="login-form" novalidate>
+    <div class="brand-mark">ㄷ</div>
+    <h2>하민 스튜디오 로그인</h2>
+    <p class="login-sub">이메일과 비밀번호로 로그인하면 실시간 동기화가 시작돼요</p>
+    <div class="field">
+      <label for="login-email">이메일</label>
+      <input id="login-email" type="email" autocomplete="username" inputmode="email" placeholder="name@example.com" required>
+    </div>
+    <div class="field">
+      <label for="login-password">비밀번호</label>
+      <input id="login-password" type="password" autocomplete="current-password" placeholder="비밀번호" required>
+    </div>
+    <p class="login-error" id="login-error" role="alert"></p>
+    <button type="submit" class="btn btn-accent login-submit" id="login-submit">로그인</button>
+    <p class="login-note">로그아웃 전까지 이 기기에 유지돼요</p>
+  </form>
 </div>
 
 <div class="toast" id="toast" role="status"></div>
@@ -1177,12 +1276,21 @@
   let modalStatus = "todo";
 
   const MODE = { local: "local", firebase: "firebase" };
+  const SERVER_WAIT_MS = 10000;
   let dataMode = MODE.local;
+  let authLocked = false;
 
   const FB = {
     db: null,
+    auth: null,
+    user: null,
     ready: false,
+    synced: false,
+    timedOut: false,
+    denied: false,
     error: null,
+    unsubs: [],
+    firstServerTimer: null,
     state: { agents: SEED_AGENTS.slice(), tasks: SEED_TASKS.slice(), logs: SEED_LOGS.slice() }
   };
 
@@ -1324,21 +1432,23 @@
     return true;
   }
 
-  /* ---------------- Firebase bootstrap ---------------- */
+  /* ---------------- Firebase bootstrap & auth ---------------- */
 
-  function setBadge(state) {
+  function setBadge(state, customText) {
     const el = $("sync-badge");
     const label = $("sync-label");
     if (!el || !label) return;
-    el.classList.remove("local", "connecting", "firebase", "error");
+    el.classList.remove("local", "login", "connecting", "firebase", "warn", "error");
     el.classList.add(state);
     const map = {
       local: "로컬 모드 · Firebase 연결 대기",
+      login: "로그인 대기",
       connecting: "Firebase 연결 중…",
       firebase: "실시간 동기화 중",
-      error: "Firebase 오류 · 로컬 모드"
+      warn: "권한/DB 연결 확인 필요",
+      error: "권한/DB 연결 확인 필요"
     };
-    label.textContent = map[state] || map.local;
+    label.textContent = customText || map[state] || map.local;
   }
 
   function loadScript(src) {
@@ -1375,32 +1485,156 @@
     }
   }
 
+  function showLoginGate() {
+    authLocked = true;
+    document.body.classList.add("auth-locked");
+    const gate = $("login-gate");
+    if (gate) gate.classList.remove("hidden");
+    const logout = $("btn-logout");
+    if (logout) logout.classList.add("hidden");
+    setBadge("login");
+  }
+
+  function hideLoginGate() {
+    authLocked = false;
+    document.body.classList.remove("auth-locked");
+    const gate = $("login-gate");
+    if (gate) gate.classList.add("hidden");
+  }
+
+  function stopSync() {
+    FB.unsubs.forEach((u) => { try { u(); } catch (e) {} });
+    FB.unsubs = [];
+    if (FB.firstServerTimer) {
+      clearTimeout(FB.firstServerTimer);
+      FB.firstServerTimer = null;
+    }
+  }
+
+  function applySnapshot(name, snap, fromCache) {
+    const list = [];
+    snap.forEach((doc) => {
+      const d = doc.data();
+      if (d) list.push(Object.assign({}, d, { id: d.id || doc.id }));
+    });
+    FB.state[name] = list.length ? list : seedValue(name);
+    if (!fromCache) FB.ready = true;
+  }
+
   function subscribeCollection(name) {
-    FB.db.collection(COLLECTIONS[name]).onSnapshot(
+    const unsub = FB.db.collection(COLLECTIONS[name]).onSnapshot(
       (snap) => {
-        if (dataMode !== MODE.firebase) return;
-        const list = [];
-        snap.forEach((doc) => {
-          const d = doc.data();
-          if (d) list.push(Object.assign({}, d, { id: d.id || doc.id }));
-        });
-        FB.state[name] = list.length ? list : seedValue(name);
-        FB.ready = true;
+        if (!FB.user) return; // 로그아웃 뒤 도착한 콜백은 무시
+        // 캐시 스냅샷(fromCache)만으로는 "실시간 동기화 중" 배지를 켜지 않는다.
+        // (예전 버그: 서버 연결이 막혀 있어도 캐시 스냅샷에 초록 배지가 떠서 연결된 줄 알았음)
+        if (snap.metadata && snap.metadata.fromCache) {
+          if (!FB.synced) {
+            applySnapshot(name, snap, true);
+            render();
+          }
+          return;
+        }
+        // 실제 서버 스냅샷(!fromCache)을 받았을 때만 초록색 "실시간 동기화 중"
+        FB.synced = true;
+        FB.timedOut = false;
+        FB.denied = false;
+        FB.error = null;
+        if (FB.firstServerTimer) {
+          clearTimeout(FB.firstServerTimer);
+          FB.firstServerTimer = null;
+        }
+        const wasLocalFallback = dataMode !== MODE.firebase;
+        dataMode = MODE.firebase;
+        applySnapshot(name, snap, false);
         setBadge("firebase");
+        updateFbModal();
         render();
+        if (wasLocalFallback) toast("Firestore에 다시 연결됐어요 · 실시간 동기화 중");
       },
       (err) => {
         console.error("Firestore 구독 오류(" + name + "):", err);
+        if (!FB.user || FB.denied) return;
         FB.error = err;
-        if (dataMode === MODE.firebase) {
-          dataMode = MODE.local;
-          setBadge("error");
-          updateFbModal();
-          toast("Firestore 읽기 오류 · 로컬 모드로 돌아갔어요");
-          render();
-        }
+        const code = String((err && err.code) || "");
+        const msg = String((err && err.message) || "");
+        // permission-denied 등은 재시도해도 소용없으니 구독을 정리하고 로컬 임시 모드로 안내
+        const hardFail = /permission-denied|unauthenticated|resource-exhausted/i.test(code) || /permission|권한/i.test(msg);
+        if (!hardFail) return; // unavailable 등은 재연결을 기다리며 10초 타이머가 판단
+        FB.denied = true;
+        FB.timedOut = false;
+        stopSync();
+        dataMode = MODE.local;
+        setBadge("error");
+        updateFbModal();
+        toast("Firestore 권한 오류 · 로컬 임시 모드로 동작해요");
+        render();
       }
     );
+    FB.unsubs.push(unsub);
+  }
+
+  function onServerTimeout() {
+    FB.firstServerTimer = null;
+    if (FB.synced || !FB.user || dataMode !== MODE.firebase) return;
+    FB.timedOut = true;
+    dataMode = MODE.local; // 로컬 임시 모드로 폴백 (리스너는 유지 → 늦게라도 서버 응답이 오면 복구)
+    setBadge("warn");
+    updateFbModal();
+    toast("Firestore 응답이 없어요 · 권한/DB 연결을 확인해 주세요");
+    render();
+  }
+
+  function startSync() {
+    stopSync();
+    FB.synced = false;
+    FB.timedOut = false;
+    FB.denied = false;
+    FB.error = null;
+    FB.ready = false;
+    dataMode = MODE.firebase;
+    setBadge("connecting");
+    updateFbModal();
+    FB.firstServerTimer = setTimeout(onServerTimeout, SERVER_WAIT_MS);
+    ["agents", "tasks", "logs"].forEach(subscribeCollection);
+    seedFirestoreOnce();
+  }
+
+  function loginErrorText(err) {
+    const code = String((err && err.code) || "");
+    if (code.includes("invalid-email")) return "이메일 형식이 올바르지 않아요.";
+    if (code.includes("user-not-found") || code.includes("wrong-password") || code.includes("invalid-credential") || code.includes("invalid-login-credentials")) {
+      return "이메일 또는 비밀번호가 일치하지 않아요.";
+    }
+    if (code.includes("too-many-requests")) return "시도가 너무 많아요. 잠시 후 다시 시도해 주세요.";
+    if (code.includes("network-request-failed")) return "네트워크 연결을 확인해 주세요.";
+    if (code.includes("operation-not-allowed")) return "Firebase 콘솔에서 이메일/비밀번호 로그인을 켜 주세요.";
+    if (code.includes("user-disabled")) return "이 계정은 비활성화되어 있어요.";
+    return "로그인하지 못했어요. 잠시 후 다시 시도해 주세요.";
+  }
+
+  function onSignedIn(user) {
+    FB.user = user;
+    hideLoginGate();
+    const logout = $("btn-logout");
+    if (logout) logout.classList.remove("hidden");
+    const errEl = $("login-error");
+    if (errEl) errEl.textContent = "";
+    startSync();
+  }
+
+  function onSignedOut() {
+    FB.user = null;
+    stopSync();
+    dataMode = MODE.local;
+    FB.ready = false;
+    FB.synced = false;
+    FB.timedOut = false;
+    FB.denied = false;
+    FB.error = null;
+    showLoginGate();
+    updateFbModal();
+    const errEl = $("login-error");
+    if (errEl) errEl.textContent = "";
   }
 
   async function initFirebase() {
@@ -1409,20 +1643,33 @@
       return;
     }
     try {
-      setBadge("connecting");
+      setBadge("login");
       await loadScript("https://www.gstatic.com/firebasejs/10.14.1/firebase-app-compat.js");
+      await loadScript("https://www.gstatic.com/firebasejs/10.14.1/firebase-auth-compat.js");
       await loadScript("https://www.gstatic.com/firebasejs/10.14.1/firebase-firestore-compat.js");
       if (!window.firebase) throw new Error("Firebase SDK를 불러오지 못했어요.");
       if (!firebase.apps.length) firebase.initializeApp(window.FIREBASE_CONFIG);
       FB.db = firebase.firestore();
-      dataMode = MODE.firebase;
-      await seedFirestoreOnce();
-      ["agents", "tasks", "logs"].forEach(subscribeCollection);
+      FB.auth = firebase.auth();
+      // 로그아웃 전까지 이 기기에 로그인 유지
+      try {
+        if (FB.auth.setPersistence) await FB.auth.setPersistence(firebase.auth.Auth.Persistence.LOCAL);
+      } catch (e) {
+        console.warn("Auth persistence 설정 생략:", e);
+      }
+      // 로그인 성공(auth.onAuthStateChanged(user)) 후에만 Firestore 조회/쓰기 시작
+      FB.auth.onAuthStateChanged((user) => {
+        if (user) onSignedIn(user);
+        else onSignedOut();
+      });
     } catch (err) {
       console.error("Firebase 초기화 실패:", err);
       FB.error = err;
       dataMode = MODE.local;
-      setBadge("error");
+      hideLoginGate();
+      const logout = $("btn-logout");
+      if (logout) logout.classList.add("hidden");
+      setBadge("error", "Firebase 연결 실패 · 로컬 모드");
       updateFbModal();
       toast("Firebase 연결 실패 · 로컬 모드로 동작해요");
       render();
@@ -1432,9 +1679,17 @@
   function updateFbModal() {
     const line = $("fb-state-line");
     if (!line) return;
-    if (dataMode === MODE.firebase) {
-      const pid = (window.FIREBASE_CONFIG && window.FIREBASE_CONFIG.projectId) || "";
+    const pid = (window.FIREBASE_CONFIG && window.FIREBASE_CONFIG.projectId) || "";
+    if (authLocked) {
+      line.innerHTML = "<b>현재 상태:</b> 로그인 대기 중입니다. 이메일·비밀번호로 로그인하면 Firestore 실시간 동기화가 시작됩니다.";
+    } else if (FB.denied) {
+      line.innerHTML = "<b>현재 상태:</b> Firestore <b>권한 오류</b>로 <b>로컬 임시 모드</b>에서 동작 중입니다. 보안 규칙에서 로그인한 계정의 읽기/쓰기를 허용했는지 확인해 주세요.";
+    } else if (FB.timedOut) {
+      line.innerHTML = "<b>현재 상태:</b> Firestore 서버 응답이 없어 <b>로컬 임시 모드</b>로 동작 중입니다. Firebase 콘솔에서 Firestore Database 생성 여부와 보안 규칙을 확인해 주세요.";
+    } else if (dataMode === MODE.firebase && FB.synced) {
       line.innerHTML = "<b>현재 상태:</b> 실시간 동기화 중" + (pid ? " · 프로젝트 <code>" + esc(pid) + "</code>" : "");
+    } else if (dataMode === MODE.firebase) {
+      line.innerHTML = "<b>현재 상태:</b> Firebase 연결 중… (서버 응답을 기다리는 중입니다)";
     } else if (FB.error) {
       line.innerHTML = "<b>현재 상태:</b> Firebase 연결 오류로 <b>로컬 모드</b>에서 동작 중입니다. <code>firebase-config.js</code>와 Firestore 보안 규칙을 확인해 주세요.";
     } else {
@@ -1759,6 +2014,50 @@
   // Quick actions (web-friendly, no pickle:// or prompt: links)
   $("ql-firebase").addEventListener("click", openFbModal);
   $("sync-badge").addEventListener("click", openFbModal);
+
+  // Login / logout
+  $("login-form").addEventListener("submit", async (e) => {
+    e.preventDefault();
+    const errEl = $("login-error");
+    if (!FB.auth) {
+      errEl.textContent = "Firebase 인증을 아직 불러오지 못했어요. 잠시 후 다시 시도해 주세요.";
+      return;
+    }
+    const email = $("login-email").value.trim();
+    const password = $("login-password").value;
+    if (!email || !password) {
+      errEl.textContent = "이메일과 비밀번호를 입력해 주세요.";
+      return;
+    }
+    errEl.textContent = "";
+    const btn = $("login-submit");
+    const prevLabel = btn.textContent;
+    btn.disabled = true;
+    btn.textContent = "로그인 중…";
+    try {
+      await FB.auth.signInWithEmailAndPassword(email, password);
+      $("login-password").value = "";
+      // 화면 전환과 Firestore 구독은 auth.onAuthStateChanged가 처리합니다.
+    } catch (err) {
+      console.error("로그인 실패:", err);
+      errEl.textContent = loginErrorText(err);
+    } finally {
+      btn.disabled = false;
+      btn.textContent = prevLabel;
+    }
+  });
+
+  $("btn-logout").addEventListener("click", async () => {
+    if (!FB.auth) return;
+    try {
+      await FB.auth.signOut();
+      toast("로그아웃했어요");
+    } catch (err) {
+      console.error("로그아웃 실패:", err);
+      toast("로그아웃에 실패했어요 · 잠시 후 다시 시도해 주세요");
+    }
+  });
+
   $("ql-copy-json").addEventListener("click", () => copyText(buildExport(), "현재 데이터 JSON을 복사했어요"));
   $("ql-add-task").addEventListener("click", () => openTaskModal(null));
   $("ql-add-log").addEventListener("click", openLogModal);
@@ -1890,10 +2189,16 @@
   /* ---------------- Boot ---------------- */
 
   $("fb-template-code").textContent = FB_TEMPLATE;
-  render();
-  setBadge("local");
-  updateFbModal();
-  if (window.FIREBASE_CONFIG) initFirebase();
+  if (window.FIREBASE_CONFIG && typeof window.FIREBASE_CONFIG === "object") {
+    // 로그인 전에는 로그인 카드만 보여 주고 Firestore 조회/쓰기는 시작하지 않는다.
+    showLoginGate();
+    updateFbModal();
+    initFirebase();
+  } else {
+    render();
+    setBadge("local");
+    updateFbModal();
+  }
 })();
 </script>
 </body>
