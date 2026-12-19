@@ -1607,7 +1607,7 @@
     }
     if (code.includes("too-many-requests")) return "시도가 너무 많아요. 잠시 후 다시 시도해 주세요.";
     if (code.includes("network-request-failed")) return "네트워크 연결을 확인해 주세요.";
-    if (code.includes("operation-not-allowed")) return "Firebase 콘솔에서 이메일/비밀번호 로그인을 켜 주세요.";
+    if (code.includes("operation-not-allowed") || code.includes("configuration-not-found")) return "Firebase 콘솔에서 이메일/비밀번호 로그인을 켜 주세요.";
     if (code.includes("user-disabled")) return "이 계정은 비활성화되어 있어요.";
     return "로그인하지 못했어요. 잠시 후 다시 시도해 주세요.";
   }
